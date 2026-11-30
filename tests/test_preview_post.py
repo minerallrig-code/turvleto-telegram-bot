@@ -48,6 +48,11 @@ class PreviewTests(unittest.TestCase):
             build_preview({"status": "approved", "text": "bad" + chr(0x85) + "text"},
                           "turvleto_channel", {"turvleto_channel"})
 
+    def test_allows_normal_message_line_breaks(self):
+        result = build_preview({"status": "approved", "text": "Line 1\nLine 2\r\nTab\ttext"},
+                               "turvleto_channel", {"turvleto_channel"})
+        self.assertTrue(result["send_performed"] is False)
+
 
 if __name__ == "__main__":
     unittest.main()
