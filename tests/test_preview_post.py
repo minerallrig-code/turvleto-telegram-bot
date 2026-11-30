@@ -49,9 +49,26 @@ class PreviewTests(unittest.TestCase):
                           "turvleto_channel", {"turvleto_channel"})
 
     def test_allows_normal_message_line_breaks(self):
-        result = build_preview({"status": "approved", "text": "Line 1\nLine 2\r\nTab\ttext"},
+        result = build_preview({"status": "approved", "text": "Line 1\\nLine 2\\r\\nTab\\ttext"},
                                "turvleto_channel", {"turvleto_channel"})
-        self.assertTrue(result["send_performed"] is False)
+        self.assertFalse(result["send_performed"])
+
+    def test_idempotency_key_is_stable_for_same_payload(self):
+        draft = {"status": "approved", "text": "Same message"}
+        first = build_preview(draft, "turvleto_channel", {"turvleto_channel"})
+        second = build_preview(draft, "turvleto_channel", {"turvleto_channel"})
+        self.assertEqual(first["idempotency_key"], second["idempotency_key"])
+
+    def test_idempotency_key_is_scoped_to_destination_and_content(self):
+        draft = {"status": "approved", "text": "Same message"}
+        channel = build_preview(draft, "turvleto_channel",
+                                {"turvleto_channel", "turvleto_group"})
+        group = build_preview(draft, "turvleto_group",
+                              {"turvleto_channel", "turvleto_group"})
+        changed = build_preview({"status": "approved", "text": "Changed message"},
+                                 "turvleto_channel", {"turvleto_channel"})
+        self.assertNotEqual(channel["idempotency_key"], group["idempotency_key"])
+        self.assertNotEqual(channel["idempotency_key"], changed["idempotency_key"])
 
 
 if __name__ == "__main__":
