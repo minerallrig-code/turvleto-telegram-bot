@@ -1,5 +1,6 @@
 import unittest
-from scripts.preview_post import build_preview
+
+from scripts.preview_post import build_preview, telegram_length
 
 
 class PreviewTests(unittest.TestCase):
@@ -9,6 +10,7 @@ class PreviewTests(unittest.TestCase):
         self.assertFalse(result["send_performed"])
         self.assertEqual(result["mode"], "dry_run")
         self.assertEqual(len(result["idempotency_key"]), 64)
+        self.assertEqual(result["telegram_length_utf16"], 9)
 
     def test_unapproved_draft_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "approved"):
@@ -26,6 +28,24 @@ class PreviewTests(unittest.TestCase):
                           "turvleto_channel", {"turvleto_channel"})
         with self.assertRaisesRegex(ValueError, "4096"):
             build_preview({"status": "approved", "text": "x" * 4097},
+                          "turvleto_channel", {"turvleto_channel"})
+
+    def test_astral_emoji_uses_two_utf16_units(self):
+        self.assertEqual(telegram_length("🚀"), 2)
+        with self.assertRaisesRegex(ValueError, "UTF-16"):
+            build_preview({"status": "approved", "text": "🚀" * 2049},
+                          "turvleto_channel", {"turvleto_channel"})
+
+    def test_rejects_non_object_and_untrimmed_destination(self):
+        with self.assertRaisesRegex(ValueError, "JSON object"):
+            build_preview([], "turvleto_channel", {"turvleto_channel"})
+        with self.assertRaisesRegex(ValueError, "trimmed"):
+            build_preview({"status": "approved", "text": "Test"},
+                          " turvleto_channel", {"turvleto_channel"})
+
+    def test_rejects_c1_control_characters(self):
+        with self.assertRaisesRegex(ValueError, "control"):
+            build_preview({"status": "approved", "text": "bad\\x85text"},
                           "turvleto_channel", {"turvleto_channel"})
 
 
