@@ -41,13 +41,13 @@ def build_preview(draft, destination, allowlist):
         raise ValueError("draft text must be non-empty")
     if telegram_length(text) > TELEGRAM_TEXT_LIMIT:
         raise ValueError("draft text exceeds Telegram's 4096 UTF-16-unit limit")
-    if any(ord(ch) < 32 and ch not in "\\n\\r\\t" for ch in text):
+    if any(ord(ch) < 32 and ch not in "\n\r\t" for ch in text):
         raise ValueError("draft contains unsupported control characters")
     if any(0x7F <= ord(ch) <= 0x9F for ch in text):
         raise ValueError("draft contains unsupported control characters")
     if destination not in allowlist:
         raise ValueError("destination alias is not allowlisted")
-    key = hashlib.sha256((destination + "\\0" + text).encode("utf-8")).hexdigest()
+    key = hashlib.sha256((destination + "\0" + text).encode("utf-8")).hexdigest()
     return {
         "mode": "dry_run",
         "send_performed": False,
