@@ -45,7 +45,7 @@ class PreviewTests(unittest.TestCase):
 
     def test_rejects_c1_control_characters(self):
         with self.assertRaisesRegex(ValueError, "control"):
-            build_preview({"status": "approved", "text": "bad\\x85text"},
+            build_preview({"status": "approved", "text": "bad" + chr(0x85) + "text"},
                           "turvleto_channel", {"turvleto_channel"})
 
 
